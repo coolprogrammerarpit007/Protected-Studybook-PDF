@@ -16,7 +16,7 @@ class PdfController extends Controller
 
     public function show(Request $request): Response
     {
-        // 1. Clean the input text to remove "Wikipedia Junk"
+        // Clean the input text to remove 
         $rawContent = $request->input('content', "Default content...");
         $cleanText = $this->cleanText($rawContent);
 
@@ -25,7 +25,7 @@ class PdfController extends Controller
             return response("Error: arial.ttf not found.", 500);
         }
 
-        // 2. Generate the Images (Visual Layer)
+        // Generate the Images 
         $pages = $this->createPages($cleanText, $fontPath);
 
         $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
@@ -37,28 +37,18 @@ class PdfController extends Controller
         foreach ($pages as $pageData) {
             $pdf->AddPage();
 
-            // A. Add the Image (Visual Layer)
-            // 210x297 is A4 size. We place it on top.
+            
             $pdf->Image('@' . $pageData['image'], 0, 0, 210, 297, 'PNG');
 
-            // B. Add the Invisible Text (Data Layer)
-            // We set the text color to white (invisible on white paper) 
-            // or very transparent so users can select it but not see it doubles.
-            $pdf->SetTextColor(255, 255, 255); // White text (invisible)
+            $pdf->SetTextColor(255, 255, 255); 
             
-            // Or use standard text mode with 0 opacity if supported, 
-            // but white text behind image is the most reliable trick.
-            
-            // We write the text exactly where it appears on the image.
-            // Note: syncing exact lines is hard, so we dump the text hidden on the page.
-            // This allows "Select All -> Copy" to work, even if highlighting is slightly off.
-            $pdf->SetFont('helvetica', '', 1); // Tiny font to not mess up layout
+            $pdf->SetFont('helvetica', '', 1); 
             $pdf->SetXY(0, 0);
             $pdf->Write(0, $pageData['text']);
         }
 
         $ownerPassword = hash('sha256', (string) config('app.key'));
-        // We MUST allow 'copy' for this to work
+       
         $pdf->SetProtection(['print', 'copy'], '', $ownerPassword);
 
         return response($pdf->Output('protected_ocr.pdf', 'S'), 200, [
@@ -72,11 +62,11 @@ class PdfController extends Controller
      */
     private function cleanText($text)
     {
-        // 1. Replace HTML non-breaking spaces
+        // Replace HTML non-breaking spaces
         $text = str_replace('&nbsp;', ' ', $text);
         $text = html_entity_decode($text);
         
-        // 2. Remove invisible control characters (keep newlines)
+       
         $text = preg_replace('/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/', '', $text);
         
         return strip_tags($text);
@@ -84,8 +74,7 @@ class PdfController extends Controller
 
     private function createPages($fullText, $font)
     {
-        // (This logic remains the same as previous step, 
-        //  but we now return both the Image AND the Text for that page)
+        
         
         $lines = $this->wrapTextToLines($fullText, $font, $this->imgWidth - ($this->margin * 2));
         $linesPerPage = floor(($this->imgHeight - ($this->margin * 2)) / $this->lineHeight);
@@ -95,7 +84,7 @@ class PdfController extends Controller
 
         foreach ($chunks as $pageLines) {
             $imgBlob = $this->renderPageImage($pageLines, $font);
-            // Join lines back together so we can put them in the hidden layer
+            
             $pageText = implode("\n", $pageLines); 
             
             $pages[] = [
@@ -107,11 +96,9 @@ class PdfController extends Controller
         return $pages;
     }
 
-    // ... (Keep renderPageImage and wrapTextToLines exactly as they were) ...
-    // Note: Re-paste the 'renderPageImage' and 'wrapTextToLines' functions 
-    // from the previous response here to complete the class.
     
-    private function renderPageImage($lines, $font) { /* ... same as before ... */ 
+    
+    private function renderPageImage($lines, $font) { 
         $im = imagecreatetruecolor($this->imgWidth, $this->imgHeight);
         $white = imagecolorallocate($im, 255, 255, 255);
         $black = imagecolorallocate($im, 0, 0, 0);
