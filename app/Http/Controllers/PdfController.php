@@ -60,16 +60,45 @@ class PdfController extends Controller
     /**
      * Cleans "dirty" text from web sources
      */
-    private function cleanText($text)
-    {
-        // Replace HTML non-breaking spaces
-        $text = str_replace('&nbsp;', ' ', $text);
-        $text = html_entity_decode($text);
+    // private function cleanText($text)
+    // {
+    //     // Replace HTML non-breaking spaces
+    //     $text = str_replace('&nbsp;', ' ', $text);
+    //     $text = html_entity_decode($text);
         
        
-        $text = preg_replace('/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/', '', $text);
+    //     $text = preg_replace('/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/', '', $text);
         
-        return strip_tags($text);
+    //     return strip_tags($text);
+    // }
+
+
+    /**
+     * Cleans HTML but preserves visual structure (Newlines & Bullets)
+     */
+    private function cleanText($text)
+    {
+        // 1. Add newlines after closing paragraph/header tags
+        // This ensures "Paragraph 1" and "Paragraph 2" don't merge.
+        $text = str_replace(
+            ['</p>', '</div>', '</h1>', '</h2>', '</h3>', '</h4>', '<br>', '<br />'], 
+            "\n", 
+            $text
+        );
+
+        // 2. Handle Lists: Add a newline and a Bullet Point (•) for each item
+        $text = str_replace('<li>', "\n • ", $text);
+        
+        // 3. Add extra spacing for closing lists
+        $text = str_replace(['</ul>', '</ol>'], "\n", $text);
+
+        // 4. Now strip all remaining tags (like <b>, <i>, <span>)
+        $text = strip_tags($text);
+
+        // 5. Decode entities (changes &amp; to &)
+        $text = html_entity_decode($text);
+        
+        return $text;
     }
 
     private function createPages($fullText, $font)
